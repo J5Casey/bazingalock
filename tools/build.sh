@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bazinga: every color texture becomes BAZINGA! (plus face.png if you add one) and every sound says "bazinga",
+# Bazinga: every color texture becomes BAZINGA! (or your own texture.png, used whole) and every sound says "bazinga",
 # pitched and sped per kind of sound (each hero's voice lines get their own pitch). Output: out/pak01_dir.vpk.
 # Paths share a few dozen data blobs, so the pak stays a few MB. Panorama (UI) textures are left alone.
 # Needs: .venv with piper-tts, voice/en_US-ryan-high.onnx, sox, ffmpeg, node.
