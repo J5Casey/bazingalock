@@ -1,25 +1,27 @@
-"""VPK v2 where every listed path points at the SAME data blob, so thousands of replaced textures cost one.
-python3 make_vpk.py <blob> <paths.txt> <out_dir.vpk>"""
+"""VPK v2 where many paths can share one data blob, so thousands of replaced files cost a few.
+python3 make_vpk.py <mapping.tsv: path<TAB>blob file> <out_dir.vpk>"""
 import sys, struct, zlib, hashlib, os
-blob = open(sys.argv[1], "rb").read()
-paths = [l.strip() for l in open(sys.argv[2]) if l.strip()]
-crc = zlib.crc32(blob) & 0xFFFFFFFF
+rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1]) if l.strip()]
+data, where = bytearray(), {}
+for _, b in rows:
+    if b not in where:
+        d = open(b, "rb").read(); where[b] = (len(data), len(d), zlib.crc32(d) & 0xFFFFFFFF); data += d
 tree = {}
-for p in paths:
+for p, b in rows:
     d, f = os.path.split(p); n, e = f.rsplit(".", 1)
-    tree.setdefault(e, {}).setdefault(d or " ", []).append(n)
+    tree.setdefault(e, {}).setdefault(d or " ", {})[n] = where[b]
 t = bytearray()
 for e, dirs in sorted(tree.items()):
     t += e.encode() + b"\0"
     for d, names in sorted(dirs.items()):
         t += d.encode() + b"\0"
-        for n in sorted(set(names)):
-            t += n.encode() + b"\0" + struct.pack("<IHHIIH", crc, 0, 0x7FFF, 0, len(blob), 0xFFFF)
+        for n, (off, ln, crc) in sorted(names.items()):
+            t += n.encode() + b"\0" + struct.pack("<IHHIIH", crc, 0, 0x7FFF, off, ln, 0xFFFF)
         t += b"\0"
     t += b"\0"
 t += b"\0"
-head = lambda other: struct.pack("<7I", 0x55AA1234, 2, len(t), len(blob), 0, other, 0)
-tree_md5 = hashlib.md5(t).digest(); arch_md5 = hashlib.md5(b"").digest()
-whole = hashlib.md5(head(48) + t + blob + tree_md5 + arch_md5).digest()
-open(sys.argv[3], "wb").write(head(48) + t + blob + tree_md5 + arch_md5 + whole)
-print("VPK", len(paths), "paths ->", os.path.getsize(sys.argv[3]) // 1024, "KiB")
+head = struct.pack("<7I", 0x55AA1234, 2, len(t), len(data), 0, 48, 0)
+tree_md5, arch_md5 = hashlib.md5(t).digest(), hashlib.md5(b"").digest()
+whole = hashlib.md5(head + t + data + tree_md5 + arch_md5).digest()
+open(sys.argv[2], "wb").write(head + t + data + tree_md5 + arch_md5 + whole)
+print("VPK", len(rows), "paths,", len(where), "blobs ->", os.path.getsize(sys.argv[2]) // 1024, "KiB")
