@@ -13,7 +13,10 @@ node tools/encode.mjs work/bazinga.rgba 512 512 work/bazinga.vtex_c
 "$S" -i "$G" -l -e vsnd_c 2>/dev/null | awk '{print $1}' > work/sound_paths.txt
 T=sounds/vo/wraith/wraith_use_power4_10.vsnd_c; rm -rf work/tpl; "$S" -i "$G" -f "$T" -o work/tpl >/dev/null
 cp "work/tpl/$T" work/template.vsnd_c; "$S" -i work/template.vsnd_c -b CTRL 2>/dev/null | sed -n '/^<!--/,$p' > work/template_ctrl.kv3
-echo "Bazinga!" | .venv/bin/piper -m voice/en_US-ryan-high.onnx --length_scale 0.9 -f work/bazinga_raw.wav 2>/dev/null
+# your own clip (clip.* in the mod folder, any format ffmpeg reads) beats the synthesized voice
+CLIP=$(ls clip.* 2>/dev/null | head -1)
+if [ -n "$CLIP" ]; then ffmpeg -hide_banner -loglevel error -y -i "$CLIP" -vn -ac 1 -ar 44100 work/bazinga_raw.wav
+else echo "Bazinga!" | .venv/bin/piper -m voice/en_US-ryan-high.onnx --length_scale 0.9 -f work/bazinga_raw.wav 2>/dev/null; fi
 ffmpeg -hide_banner -loglevel error -y -i work/bazinga_raw.wav -af "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_threshold=-45dB:stop_silence=0.05" work/bazinga.wav
 rm -rf work/snd; python3 tools/make_sounds.py work work/sound_paths.txt > work/sounds.tsv
 awk '{print $0"\twork/bazinga.vtex_c"}' work/paths.txt | cat - work/sounds.tsv > work/all.tsv
