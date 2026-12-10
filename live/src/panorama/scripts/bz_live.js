@@ -8,10 +8,11 @@
  try {
   const TIERS = [1.5, 2.0, 2.5];   // K/D (kills per death) where tiers 1, 2 and 3 start
   const MIN_KILLS = 3;             // ...and only once he has at least this many kills
-  const CARD = "s2r://panorama/images/bz/card_png.vtex";
+  const CARDS = ["s2r://panorama/images/bz/card_png.vtex", "s2r://panorama/images/bz/true_png.vtex"];  // bazinga, True...
   const SOUND = "VisualNovel.PlayAs2D";  // an unused test-tone event; its sound file is replaced by bazinga
   // seconds between flybys per tier (random within the range)
-  const GAPS = TEST ? { 1: [2, 4], 2: [2, 4], 3: [2, 4] } : { 1: [45, 90], 2: [20, 40], 3: [8, 18] };
+  const GAPS = TEST ? { 1: [2, 4], 2: [2, 4], 3: [2, 4] } : { 1: [20, 40], 2: [8, 16], 3: [3, 7] };
+  const VOLLEY = { 1: 1, 2: 2, 3: 3 };   // cards per flyby at each tier, launched a beat apart
 
   let top = $.GetContextPanel();
   while (top.GetParent()) top = top.GetParent();
@@ -49,36 +50,42 @@
   }
 
   const screen = () => ({ w: layer.actuallayoutwidth / (layer.actualuiscale_x || 1), h: layer.actuallayoutheight / (layer.actualuiscale_y || 1) });
-  function card(size) {
+  function card(size, which) {
+   const img = CARDS[which ?? Math.floor(Math.random() * CARDS.length)];
    const p = $.CreatePanel("Panel", layer, "", { hittest: "false" });
-   Object.assign(p.style, { width: size + "px", height: size + "px", backgroundImage: `url("${CARD}")`, backgroundSize: "100% 100%" });
+   Object.assign(p.style, { width: size + "px", height: size + "px", backgroundImage: `url("${img}")`, backgroundSize: "100% 100%" });
    return p;
   }
 
-  // a card tumbling across the screen, edge to edge, in 1.2 to 2 seconds
+  // a card tumbling and bobbing across the screen, edge to edge, in 1.2 to 2 seconds
   function flyby() {
    const s = screen(), size = Math.round(s.h * (0.55 + Math.random() * 0.25));
    const p = card(size), ltr = Math.random() < 0.5;
    const y0 = Math.random() * (s.h - size), y1 = Math.random() * (s.h - size);
    const x0 = ltr ? -size : s.w, x1 = ltr ? s.w : -size;
    const dur = 1.2 + Math.random() * 0.8, spin = (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360);
+   const bob = s.h * (0.05 + Math.random() * 0.08), bobs = 2 + Math.random() * 3;
    let t = 0;
    const step = () => {
     if (!p.IsValid()) return;
     t += 0.016; const u = Math.min(1, t / dur);
-    p.style.position = `${Math.round(x0 + (x1 - x0) * u)}px ${Math.round(y0 + (y1 - y0) * u)}px 0px`;
+    p.style.position = `${Math.round(x0 + (x1 - x0) * u)}px ${Math.round(y0 + (y1 - y0) * u + bob * Math.sin(u * bobs * 2 * Math.PI))}px 0px`;
     p.style.transform = `rotateZ(${Math.round(spin * u)}deg)`;
     if (u < 1) $.Schedule(0.016, step); else p.DeleteAsync(0);
    };
    step();
   }
 
-  // on a kill: a card pops up somewhere off-centre, grows, spins and fades in about a second
+  // on a kill: a bazinga card pops up on one side and a True on the other; each grows, spins and fades in about a second
   function pop() {
    bazinga();
+   const left = Math.random() < 0.5;
+   popOne(0, left); popOne(1, !left);
+  }
+  function popOne(which, left) {
    const s = screen(), size = Math.round(s.h * 0.55);
-   const p = card(size);
-   const x = (Math.random() < 0.5 ? 0.08 + Math.random() * 0.22 : 0.62 + Math.random() * 0.22) * s.w - size / 2;
+   const p = card(size, which);
+   const x = (left ? 0.08 + Math.random() * 0.22 : 0.62 + Math.random() * 0.22) * s.w - size / 2;
    const y = (0.05 + Math.random() * 0.35) * s.h;
    p.style.position = `${Math.round(x)}px ${Math.round(y)}px 0px`;
    const dur = 1.1, spin = (Math.random() < 0.5 ? -1 : 1) * 30;
@@ -93,6 +100,8 @@
    step();
   }
 
+  function volley(n) { for (let i = 0; i < n; i++) $.Schedule(i * 0.25, () => { if (layer.IsValid()) flyby(); }); }
+
   // poll his stats; pop on each new kill while above the line; flybys on their own random clock
   let lastK = -1, tier = 0, nextFly = 0, clock = 0;
   (function watch() {
@@ -101,11 +110,11 @@
    let s = null;
    try { s = readKD(); } catch (e) {}
    tier = tierOf(s);
-   if (s) { if (lastK >= 0 && s.k > lastK && tier > 0) pop(); lastK = s.k; }
+   if (s) { if (lastK >= 0 && s.k > lastK && tier > 0) { pop(); if (tier === 3) volley(2); } lastK = s.k; }
    if (readout) readout.text = `bazinga live: ${s ? s.k + "/" + s.d : "no stats found"}  tier ${tier}`;
    if (tier > 0) {
     if (!nextFly) nextFly = clock + GAPS[tier][0] + Math.random() * (GAPS[tier][1] - GAPS[tier][0]);
-    if (clock >= nextFly) { flyby(); if (tier === 3) bazinga(); nextFly = 0; }
+    if (clock >= nextFly) { volley(VOLLEY[tier]); if (tier >= 2) bazinga(); nextFly = 0; }
    } else nextFly = 0;
    $.Schedule(0.5, watch);
   })();
