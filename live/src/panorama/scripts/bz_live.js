@@ -57,7 +57,7 @@
 
   // a card tumbling across the screen, edge to edge, in 1.2 to 2 seconds
   function flyby() {
-   const s = screen(), size = Math.round(s.h * (0.3 + Math.random() * 0.2));
+   const s = screen(), size = Math.round(s.h * (0.55 + Math.random() * 0.25));
    const p = card(size), ltr = Math.random() < 0.5;
    const y0 = Math.random() * (s.h - size), y1 = Math.random() * (s.h - size);
    const x0 = ltr ? -size : s.w, x1 = ltr ? s.w : -size;
@@ -76,10 +76,10 @@
   // on a kill: a card pops up somewhere off-centre, grows, spins and fades in about a second
   function pop() {
    bazinga();
-   const s = screen(), size = Math.round(s.h * 0.35);
+   const s = screen(), size = Math.round(s.h * 0.55);
    const p = card(size);
    const x = (Math.random() < 0.5 ? 0.08 + Math.random() * 0.22 : 0.62 + Math.random() * 0.22) * s.w - size / 2;
-   const y = (0.15 + Math.random() * 0.5) * s.h;
+   const y = (0.05 + Math.random() * 0.35) * s.h;
    p.style.position = `${Math.round(x)}px ${Math.round(y)}px 0px`;
    const dur = 1.1, spin = (Math.random() < 0.5 ? -1 : 1) * 30;
    let t = 0;
