@@ -4,7 +4,7 @@
 // pops one with the bazinga clip. The further above the line, the more often. Everything moves or fades:
 // nothing sits still on the screen. Loaded by our copy of citadel_hud_modifier_message (always loaded; the keyboard overlay mod uses it too).
 (function () {
- const TEST = true;   // true: always at max tier, cards every few seconds, K/D readout + errors on screen
+ const TEST = false;   // true: always at max tier, cards every few seconds, K/D readout + errors on screen
  try {
   const TIERS = [1.5, 2.0, 2.5];   // K/D (kills per death) where tiers 1, 2 and 3 start
   const MIN_KILLS = 3;             // ...and only once he has at least this many kills
@@ -180,8 +180,8 @@
     }
     lastK = s.k;
    }
-   if (tier === 3 && Math.random() < 0.5 / 15) sticker();
-   if (TEST && clock % 10 === 0) { pop(); try { shake(); } catch (e) {} sticker(); }   // test: a fake kill every 10 s   // tier 3: a crosshair sticker every ~15 s too
+   if (tier === 3 && Math.random() < 0.5 / 15) sticker();   // tier 3: a crosshair sticker every ~15 s too
+   if (TEST && clock % 10 === 0) { pop(); try { shake(); } catch (e) {} sticker(); }   // test: a fake kill every 10 s
    if (readout) readout.text = `bazinga live: ${s ? s.k + "/" + s.d : "no stats found"}  tier ${tier}  level ${level.toFixed(2)}`;
    if (tier > 0) {
     if (!nextFly) nextFly = clock + GAPS[tier][0] + Math.random() * (GAPS[tier][1] - GAPS[tier][0]);
