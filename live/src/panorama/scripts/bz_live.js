@@ -12,13 +12,39 @@
   const SOUND = "VisualNovel.PlayAs2D";  // an unused test-tone event; its sound file is replaced by bazinga
   // seconds between flybys per tier (random within the range)
   const GAPS = TEST ? { 1: [2, 4], 2: [2, 4], 3: [2, 4] } : { 1: [20, 40], 2: [8, 16], 3: [3, 7] };
-  const VOLLEY = { 1: 1, 2: 2, 3: 3 };   // cards per flyby at each tier, launched a beat apart
+  const VOLLEY = { 1: 1, 2: 2, 3: 3 };
+  // "level" runs 0..1 as K/D goes from TIERS[0] to LEVEL_FULL, and drives the fading pattern and tunnel vision
+  const LEVEL_FULL = 3.5;
+  const TILE_MAX = 0.2;       // opacity of each of the two drifting tile layers at full level
+  const VIGNETTE_MAX = 0.9;   // darkness of the screen edges at full level   // cards per flyby at each tier, launched a beat apart
 
   let top = $.GetContextPanel();
   while (top.GetParent()) top = top.GetParent();
   for (const c of top.Children()) if (c && c.IsValid() && String(c.id).startsWith("BzLiveLayer")) c.DeleteAsync(0);
   const layer = $.CreatePanel("Panel", top, "BzLiveLayer" + Date.now(), { hittest: "false" });
   Object.assign(layer.style, { width: "100%", height: "100%", zIndex: "90" });
+
+  // the fading pattern: two tiled layers (bazinga, True) drifting different ways, and a dark vignette
+  const tiles = CARDS.map((img, i) => {
+   const t = $.CreatePanel("Panel", layer, "", { hittest: "false" });
+   Object.assign(t.style, { width: "100%", height: "100%", backgroundImage: `url("${img}")`, backgroundRepeat: "repeat",
+    backgroundSize: i ? "220px 220px" : "160px 160px", opacity: "0" });
+   return t;
+  });
+  const vignette = $.CreatePanel("Panel", layer, "", { hittest: "false" });
+  Object.assign(vignette.style, { width: "100%", height: "100%", opacity: "0",
+   backgroundColor: "gradient( radial, 50% 50%, 0% 0%, 75% 75%, from( #00000000 ), color-stop( 0.55, #00000000 ), to( #000000ff ) )" });
+  let level = 0, shown = 0, drift = 0;
+  (function animate() {   // ease the shown level toward the real one and drift the tiles, 20 times a second
+   if (!layer.IsValid()) return;
+   shown += (level - shown) * 0.05; drift += 1;
+   tiles[0].style.opacity = String(TILE_MAX * shown);
+   tiles[1].style.opacity = String(TILE_MAX * shown);
+   tiles[0].style.backgroundPosition = `${drift % 160}px ${(drift * 0.5) % 160}px`;
+   tiles[1].style.backgroundPosition = `${-(drift * 0.7) % 220}px ${(drift * 0.9) % 220}px`;
+   vignette.style.opacity = String(VIGNETTE_MAX * shown);
+   $.Schedule(0.05, animate);
+  })();
 
   let readout = null;
   if (TEST) {
@@ -41,6 +67,12 @@
    const k = parseInt(portrait.FindChildrenWithClassTraverse("kills")[0].text, 10);
    const d = parseInt(portrait.FindChildrenWithClassTraverse("deaths")[0].text, 10);
    return isNaN(k) || isNaN(d) ? null : { k, d };
+  }
+  function levelOf(s) {
+   if (TEST) return 0.5 + 0.5 * Math.sin(Date.now() / 4000);   // test: sweeps the whole range every ~25 s
+   if (!s || s.k < MIN_KILLS) return 0;
+   const kd = s.k / Math.max(1, s.d);
+   return Math.max(0, Math.min(1, (kd - TIERS[0]) / (LEVEL_FULL - TIERS[0])));
   }
   function tierOf(s) {
    if (TEST) return 3;
@@ -100,6 +132,35 @@
    step();
   }
 
+  // a small spinning card right over the crosshair for about half a second
+  function sticker() {
+   const s = screen(), size = Math.round(s.h * 0.12);
+   const p = card(size);
+   p.style.position = `${Math.round(s.w / 2 - size / 2)}px ${Math.round(s.h / 2 - size / 2)}px 0px`;
+   let t = 0;
+   const step = () => {
+    if (!p.IsValid()) return;
+    t += 0.016; const u = Math.min(1, t / 0.55);
+    p.style.transform = `rotateZ(${Math.round(720 * u)}deg)`;
+    p.style.opacity = String(u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
+    if (u < 1) $.Schedule(0.016, step); else p.DeleteAsync(0);
+   };
+   step();
+  }
+
+  // jolt the whole HUD (health, ammo, minimap) for half a second; our own layer holds still
+  function shake() {
+   const hud = top.Children().filter((c) => c && c.IsValid() && c !== layer && !String(c.id).startsWith("Bz"));
+   let n = 0;
+   const step = () => {
+    n++;
+    const done = n > 15;
+    for (const c of hud) if (c.IsValid()) c.style.transform = done ? "none" : `translate3d(${Math.round((Math.random() - 0.5) * 24)}px, ${Math.round((Math.random() - 0.5) * 24)}px, 0px)`;
+    if (!done) $.Schedule(0.033, step);
+   };
+   step();
+  }
+
   function volley(n) { for (let i = 0; i < n; i++) $.Schedule(i * 0.25, () => { if (layer.IsValid()) flyby(); }); }
 
   // poll his stats; pop on each new kill while above the line; flybys on their own random clock
@@ -110,8 +171,18 @@
    let s = null;
    try { s = readKD(); } catch (e) {}
    tier = tierOf(s);
-   if (s) { if (lastK >= 0 && s.k > lastK && tier > 0) { pop(); if (tier === 3) volley(2); } lastK = s.k; }
-   if (readout) readout.text = `bazinga live: ${s ? s.k + "/" + s.d : "no stats found"}  tier ${tier}`;
+   level = levelOf(s);
+   if (s) {
+    if (lastK >= 0 && s.k > lastK && tier > 0) {
+     pop(); try { shake(); } catch (e) {}
+     if (tier >= 2) sticker();
+     if (tier === 3) volley(2);
+    }
+    lastK = s.k;
+   }
+   if (tier === 3 && Math.random() < 0.5 / 15) sticker();
+   if (TEST && clock % 10 === 0) { pop(); try { shake(); } catch (e) {} sticker(); }   // test: a fake kill every 10 s   // tier 3: a crosshair sticker every ~15 s too
+   if (readout) readout.text = `bazinga live: ${s ? s.k + "/" + s.d : "no stats found"}  tier ${tier}  level ${level.toFixed(2)}`;
    if (tier > 0) {
     if (!nextFly) nextFly = clock + GAPS[tier][0] + Math.random() * (GAPS[tier][1] - GAPS[tier][0]);
     if (clock >= nextFly) { volley(VOLLEY[tier]); if (tier >= 2) bazinga(); nextFly = 0; }
