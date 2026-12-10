@@ -1,13 +1,13 @@
 "use strict";
 // BazingaLock Live: a personal handicap. Nothing happens until the local player's K/D (read live from his own
-// top-bar portrait) crosses KD_LINE; past it, bazinga cards start swooping across the screen and every kill
+// top-bar portrait) crosses TIERS[0]; past it, bazinga cards start swooping across the screen and every kill
 // pops one with the bazinga clip. The further above the line, the more often. Everything moves or fades:
 // nothing sits still on the screen. Loaded by our copy of hud_screen_effects_muted (a 9-line full-screen layout).
 (function () {
  const TEST = true;   // true: always at max tier, cards every few seconds, K/D readout + errors on screen
  try {
-  const KD_LINE = 2.0;        // kills per death where the nerf starts
-  const MIN_KILLS = 4;        // ...and only once he has at least this many kills
+  const TIERS = [1.5, 2.0, 2.5];   // K/D (kills per death) where tiers 1, 2 and 3 start
+  const MIN_KILLS = 3;             // ...and only once he has at least this many kills
   const CARD = "s2r://panorama/images/bz/card_png.vtex";
   const SOUND = "VisualNovel.PlayAs2D";  // an unused test-tone event; its sound file is replaced by bazinga
   // seconds between flybys per tier (random within the range)
@@ -45,7 +45,7 @@
    if (TEST) return 3;
    if (!s || s.k < MIN_KILLS) return 0;
    const kd = s.k / Math.max(1, s.d);
-   return kd >= KD_LINE * 2 ? 3 : kd >= KD_LINE * 1.5 ? 2 : kd >= KD_LINE ? 1 : 0;
+   return kd >= TIERS[2] ? 3 : kd >= TIERS[1] ? 2 : kd >= TIERS[0] ? 1 : 0;
   }
 
   const screen = () => ({ w: layer.actuallayoutwidth / (layer.actualuiscale_x || 1), h: layer.actuallayoutheight / (layer.actualuiscale_y || 1) });
