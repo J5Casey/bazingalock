@@ -1,7 +1,7 @@
 #!/bin/bash
 # BazingaLock Live (personal handicap): compile src/panorama with CS2's resourcecompiler (headless) and pack
 # out/pak01_dir.vpk with the bazinga card (../texture.png) and the clip on the unused test-tone sound.
-# The host layout is Valve's hud_screen_effects_muted plus one <scripts> include; recheck after Deadlock patches.
+# The host layout is Valve's citadel_hud_modifier_message plus one <scripts> include; recheck after Deadlock patches.
 set -e; cd "$(dirname "$0")"
 C="$HOME/.local/share/Steam/steamapps/common/Counter-Strike Global Offensive"
 A="$C/content/csgo_addons/remnyc"; G="$C/game/csgo_addons/remnyc"; RC=../../rem-nyc/tools/rc.sh

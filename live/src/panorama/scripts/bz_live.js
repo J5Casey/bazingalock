@@ -2,7 +2,7 @@
 // BazingaLock Live: a personal handicap. Nothing happens until the local player's K/D (read live from his own
 // top-bar portrait) crosses TIERS[0]; past it, bazinga cards start swooping across the screen and every kill
 // pops one with the bazinga clip. The further above the line, the more often. Everything moves or fades:
-// nothing sits still on the screen. Loaded by our copy of hud_screen_effects_muted (a 9-line full-screen layout).
+// nothing sits still on the screen. Loaded by our copy of citadel_hud_modifier_message (always loaded; the keyboard overlay mod uses it too).
 (function () {
  const TEST = true;   // true: always at max tier, cards every few seconds, K/D readout + errors on screen
  try {
