@@ -1,0 +1,9 @@
+work/
+out/
+.venv/
+voice/
+texture.png
+clip.*
+live/work/
+live/out/
+__pycache__/

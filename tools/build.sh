@@ -4,7 +4,7 @@
 # Paths share a few dozen data blobs, so the pak stays a few MB. Panorama (UI) textures are left alone.
 # Needs: .venv with piper-tts, voice/en_US-ryan-high.onnx, sox, ffmpeg, node.
 set -e; cd "$(dirname "$0")/.."; mkdir -p work out
-S=../../tools/s2v/Source2Viewer-CLI; G="$HOME/.local/share/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk"
+S=kit/s2v/Source2Viewer-CLI; G="$HOME/.local/share/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk"
 "$S" -i "$G" -l -e vtex_c 2>/dev/null | awk '{print $1}' | grep -v ^panorama \
   | grep -iE 'g_tcolor|_color|albedo|diffuse|transmissivecolor' > work/paths.txt
 python3 tools/make_image.py work/bazinga.rgba work/bazinga.png

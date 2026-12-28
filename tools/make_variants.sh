@@ -3,7 +3,7 @@
 # audio (sounds only). Needs work/textures.tsv + work/sounds.tsv (build.sh) and work/proj/pak01_dir.vpk
 # (bazinga projectiles built by the TRUEjectiles site from work/proj/bazinga.truejectiles.json).
 set -e; cd "$(dirname "$0")/.."
-S=../../tools/s2v/Source2Viewer-CLI
+S=kit/s2v/Source2Viewer-CLI
 rm -rf work/proj/files; "$S" -i work/proj/pak01_dir.vpk -o work/proj/files >/dev/null
 (cd work/proj/files && find . -type f | sed 's|^\./||' | while read -r f; do printf '%s\twork/proj/files/%s\n' "$f" "$f"; done) > work/projectiles.tsv
 awk '{print $0"\twork/bazinga.vtex_c"}' work/paths.txt > work/textures.tsv
